@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>九九乘法大挑戰｜100題練習卷</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 固定頂部列：標題、進度、右上角倒數計時 -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">✖</span>
+        <div class="brand-text">
+          <h1>乘法大挑戰</h1>
+          <p class="subtitle">1×1 ～ 10×10 隨機 100 題</p>
+        </div>
+      </div>
+
+      <div class="timer-panel" aria-live="polite">
+        <div class="timer-display-group">
+          <div class="timer-label" id="timerStatusLabel">輸入第一題自動開始</div>
+          <div class="timer-value" id="timerDisplay">03:00</div>
+        </div>
+        <div class="timer-actions">
+          <button type="button" class="btn btn-sm btn-accent" id="btnStartPause">開始</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnOpenTimerModal" title="自訂倒數時間" aria-label="設定時間">⏱ 設定</button>
+        </div>
+      </div>
+    </div>
+    <!-- 進度條 -->
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 操作工具列 -->
+    <section class="toolbar" aria-label="練習工具列">
+      <div class="toolbar-left">
+        <button type="button" class="btn btn-primary" id="btnShuffle">
+          <span aria-hidden="true">🎲</span> 隨機出題
+        </button>
+        <button type="button" class="btn btn-secondary" id="btnLeaderboard">
+          <span aria-hidden="true">🏆</span> 速度榜
+        </button>
+        <button type="button" class="btn btn-ghost btn-outline" id="btnPrint">
+          <span aria-hidden="true">🖨️</span> 列印
+        </button>
+      </div>
+
+      <div class="toolbar-right">
+        <label class="toggle-chip" for="toggleAutoAdvance">
+          <input type="checkbox" id="toggleAutoAdvance" checked />
+          <span class="toggle-slider" aria-hidden="true"></span>
+          <span class="toggle-text">輸入滿位數自動跳題</span>
+        </label>
+
+        <div class="stat-pill" id="answeredCounter">
+          已作答 <strong id="answeredCount">0</strong> / 100
+        </div>
+      </div>
+    </section>
+
+    <!-- 批改結果摘要橫幅（交卷後顯示，方便一邊看試卷訂正） -->
+    <section class="review-banner hidden" id="reviewBanner" aria-live="polite">
+      <div class="review-banner-info">
+        <span class="review-badge" id="reviewBadge">批改完成</span>
+        <span id="reviewSummaryText">分數 0 分｜正確率 0%｜用時 00:00</span>
+      </div>
+      <div class="review-banner-actions">
+        <button type="button" class="btn btn-sm btn-secondary" id="btnShowResultAgain">看成績與速度榜</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnRetryNew">🎲 再來一回</button>
+      </div>
+    </section>
+
+    <!-- 全部寫完提示條 -->
+    <section class="complete-banner hidden" id="completeBanner" aria-live="polite">
+      <div class="complete-banner-text">
+        🎉 100 題全部填完囉！可以先檢查一下，準備好就按右邊交卷！
+      </div>
+      <button type="button" class="btn btn-success btn-sm" id="btnSubmitFromBanner">立刻交卷</button>
+    </section>
+
+    <!-- 題目卷主體：PC/平板 5欄×20列、手機 2欄×50列 -->
+    <section class="sheet-card" aria-label="100題乘法練習表">
+      <div class="sheet-grid" id="sheetGrid"></div>
+    </section>
+  </main>
+
+  <!-- 底部固定操作列：隨時顯示進度與交卷按鈕 -->
+  <footer class="bottom-bar" id="bottomBar">
+    <div class="bottom-bar-inner">
+      <div class="bottom-status">
+        <span id="bottomStatusText">已完成 <strong>0</strong> / 100 題</span>
+        <span class="bottom-hint" id="bottomHint">按 Enter 或輸入完自動跳下一題</span>
+      </div>
+      <div class="bottom-actions">
+        <button type="button" class="btn btn-ghost btn-outline" id="btnJumpEmpty">跳到未作答</button>
+        <button type="button" class="btn btn-success btn-submit" id="btnSubmit">✅ 交卷批改</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 視窗 1：自訂倒數時間 -->
+  <div class="modal-backdrop hidden" id="timerModal" role="dialog" aria-modal="true" aria-labelledby="timerModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="timerModalTitle">⏱ 自訂倒數時間</h2>
+        <button type="button" class="modal-close" data-close="timerModal" aria-label="關閉">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">選擇常用時間或自行輸入分鐘／秒數（預設 3 分鐘）：</p>
+        <div class="preset-grid">
+          <button type="button" class="preset-btn" data-seconds="120">2 分鐘</button>
+          <button type="button" class="preset-btn" data-seconds="180">3 分鐘</button>
+          <button type="button" class="preset-btn" data-seconds="300">5 分鐘</button>
+          <button type="button" class="preset-btn" data-seconds="600">10 分鐘</button>
+        </div>
+        <div class="custom-time-row">
+          <label class="time-field">
+            <span>分鐘</span>
+            <input type="number" id="inputMinutes" min="0" max="60" value="3" inputmode="numeric" />
+          </label>
+          <span class="time-colon">:</span>
+          <label class="time-field">
+            <span>秒鐘</span>
+            <input type="number" id="inputSeconds" min="0" max="59" value="0" inputmode="numeric" />
+          </label>
+        </div>
+        <p class="form-error hidden" id="timerError">時間至少需要 10 秒喔！</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="timerModal">取消</button>
+        <button type="button" class="btn btn-primary" id="btnSaveTimer">套用時間</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 視窗 2：結算成績 + 儲存速度榜 -->
+  <div class="modal-backdrop hidden" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2 id="resultModalTitle">🎉 練習完成！</h2>
+        <button type="button" class="modal-close" data-close="resultModal" aria-label="關閉">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="result-reason" id="resultReason">手動交卷批改完成</div>
+
+        <div class="score-cards">
+          <div class="score-card highlight">
+            <div class="score-label">得分</div>
+            <div class="score-value"><span id="resScore">0</span><small> 分</small></div>
+          </div>
+          <div class="score-card">
+            <div class="score-label">正確率</div>
+            <div class="score-value"><span id="resAccuracy">0</span><small> %</small></div>
+          </div>
+          <div class="score-card">
+            <div class="score-label">完成用時</div>
+            <div class="score-value mono" id="resTime">00:00</div>
+          </div>
+          <div class="score-card">
+            <div class="score-label">平均每題</div>
+            <div class="score-value"><span id="resAvg">0.0</span><small> 秒</small></div>
+          </div>
+        </div>
+
+        <div class="detail-chips">
+          <span class="chip chip-ok">答對 <strong id="resCorrect">0</strong> 題</span>
+          <span class="chip chip-wrong">答錯 <strong id="resWrong">0</strong> 題</span>
+          <span class="chip chip-blank">未作答 <strong id="resBlank">0</strong> 題</span>
+        </div>
+
+        <!-- 儲存名字到速度榜 -->
+        <div class="save-record-box" id="saveRecordBox">
+          <label for="playerNameInput" class="save-label">留下名字，登上速度榜！</label>
+          <div class="save-row">
+            <input type="text" id="playerNameInput" maxlength="16" placeholder="輸入小朋友的名字（例如：小明）" autocomplete="name" />
+            <button type="button" class="btn btn-primary" id="btnSaveRecord">儲存紀錄</button>
+          </div>
+          <p class="save-feedback hidden" id="saveFeedback">✅ 已儲存到速度榜！</p>
+        </div>
+
+        <!-- 簡易速度榜預覽 -->
+        <div class="leaderboard-section">
+          <div class="leaderboard-head">
+            <h3>🏆 速度榜紀錄 <small>（依分數高 → 用時短排序）</small></h3>
+          </div>
+          <div class="leaderboard-wrap" id="resultLeaderboardWrap"></div>
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-between">
+        <button type="button" class="btn btn-secondary" id="btnReviewSheet">檢視試卷訂正</button>
+        <button type="button" class="btn btn-primary" id="btnResultNewQuiz">🎲 隨機出新題</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 視窗 3：獨立速度榜 -->
+  <div class="modal-backdrop hidden" id="leaderboardModal" role="dialog" aria-modal="true" aria-labelledby="leaderboardModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2 id="leaderboardModalTitle">🏆 速度榜紀錄</h2>
+        <button type="button" class="modal-close" data-close="leaderboardModal" aria-label="關閉">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">紀錄會儲存在這台裝置的瀏覽器中，依「分數高 → 用時短」排列。</p>
+        <div class="leaderboard-wrap" id="standaloneLeaderboardWrap"></div>
+      </div>
+      <div class="modal-footer modal-footer-between">
+        <button type="button" class="btn btn-danger-ghost" id="btnClearLeaderboard">清除全部紀錄</button>
+        <button type="button" class="btn btn-primary" data-close="leaderboardModal">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
